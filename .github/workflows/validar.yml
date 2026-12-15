@@ -1,0 +1,34 @@
+# Valida cada módulo com provider simulado, sem login na cloud.
+name: validar
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  modulo:
+    name: ${{ matrix.modulo }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        modulo: [vpc, instance, eks-cluster]
+    defaults:
+      run:
+        working-directory: ${{ matrix.modulo }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: 1.10.2
+      - run: terraform fmt -check -recursive -diff
+      - run: terraform init -input=false -lockfile=readonly
+      - run: terraform validate
+      - run: terraform test
